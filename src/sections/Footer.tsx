@@ -32,7 +32,7 @@ export default function Footer() {
 
       {/* giant outlined names in the flow */}
       <div className="pointer-events-none relative z-0 -mb-4 flex select-none justify-center px-4 sm:-mb-6">
-        <span className="font-display text-outline-gold whitespace-nowrap px-2 py-2 text-[11.5vw] font-semibold uppercase leading-tight tracking-tight opacity-45 sm:text-[10.5vw]">
+        <span className="font-display text-outline-gold whitespace-nowrap px-2 py-2 text-[11.5vw] font-semibold leading-tight tracking-tight opacity-45 sm:text-[10.5vw]">
           {wedding.groom} ♥ {wedding.bride}
         </span>
       </div>

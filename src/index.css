@@ -58,9 +58,9 @@
 
 /* ── Typography helpers ─────────────────────────────── */
 .font-script {
-  font-family: "Great Vibes", cursive;
+  font-family: "Pinyon Script", cursive;
   line-height: 1.38;
-  padding: 0.12em 0.25em;
+  padding: 0.12em 0.28em;
 }
 .font-display {
   font-family: "Cormorant Garamond", serif;

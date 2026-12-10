@@ -5,8 +5,8 @@
 export const wedding = {
   bride: "Komal",
   groom: "Neel",
-  brideFull: "Komal Shah",
-  groomFull: "Neel Patel",
+  brideFull: "Komal",
+  groomFull: "Neel",
   brideParents: "Daughter of Smt. Kiranben & Kanhaiya lal Shah",
   groomParents: "Son of Smt. Leenaben & Gordhanbhai Patel",
   familiesLabel: "With love, the Patel & Shah families",
