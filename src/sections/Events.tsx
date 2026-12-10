@@ -29,10 +29,12 @@ export default function Events() {
                   <Icon size={22} className="text-[#e8c874]" />
                 </div>
 
-                <div className="rounded-2xl border border-[#d9a441]/25 bg-white/[0.04] p-5 backdrop-blur-md transition-colors hover:border-[#d9a441]/50">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="font-script text-gold text-3xl">{e.name}</h3>
-                    <span className="shrink-0 text-[9px] uppercase tracking-[0.18em] text-[#d9b36a]">
+                <div className="rounded-2xl border border-[#d9a441]/25 bg-white/[0.04] p-5 backdrop-blur-md transition-colors hover:border-[#d9a441]/50 sm:p-6">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h3 className="font-script text-gold -mx-3 px-3 py-1 text-3xl leading-[1.38]">
+                      {e.name}
+                    </h3>
+                    <span className="text-[9px] uppercase tracking-[0.18em] text-[#d9b36a]">
                       {e.date}
                     </span>
                   </div>

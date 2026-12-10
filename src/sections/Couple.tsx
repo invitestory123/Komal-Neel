@@ -29,22 +29,26 @@ export default function Couple() {
 
         {/* names + parents */}
         <div className="mt-10 grid w-full grid-cols-1 gap-8 text-center sm:grid-cols-2">
-          <Reveal delay={0.1} className="flex flex-col gap-1">
+          <Reveal delay={0.1} className="flex flex-col items-center gap-1">
             <span className="text-[10px] uppercase tracking-[0.35em] text-[#d9b36a]/80">
               The Bride
             </span>
-            <h3 className="font-script text-gold text-5xl">{wedding.brideFull}</h3>
+            <h3 className="font-script text-gold px-4 py-1 text-5xl leading-[1.35]">
+              {wedding.brideFull}
+            </h3>
             {wedding.brideParents && (
               <p className="text-[12px] leading-relaxed tracking-wide text-[#f3e7d3]/70">
                 {wedding.brideParents}
               </p>
             )}
           </Reveal>
-          <Reveal delay={0.2} className="flex flex-col gap-1">
+          <Reveal delay={0.2} className="flex flex-col items-center gap-1">
             <span className="text-[10px] uppercase tracking-[0.35em] text-[#d9b36a]/80">
               The Groom
             </span>
-            <h3 className="font-script text-gold text-5xl">{wedding.groomFull}</h3>
+            <h3 className="font-script text-gold px-4 py-1 text-5xl leading-[1.35]">
+              {wedding.groomFull}
+            </h3>
             {wedding.groomParents && (
               <p className="text-[12px] leading-relaxed tracking-wide text-[#f3e7d3]/70">
                 {wedding.groomParents}

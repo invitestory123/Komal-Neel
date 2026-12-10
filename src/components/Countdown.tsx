@@ -21,7 +21,7 @@ function Unit({ value, label }: { value: number; label: string }) {
   const text = String(value).padStart(2, "0");
   return (
     <div className="flex w-[72px] flex-col items-center gap-2 rounded-2xl border border-[#d9a441]/30 bg-white/[0.04] px-2 py-4 backdrop-blur-md sm:w-20">
-      <div className="relative h-10 overflow-visible">
+      <div className="relative h-12 overflow-visible">
         <AnimatePresence mode="popLayout">
           <motion.span
             key={text}
@@ -29,7 +29,7 @@ function Unit({ value, label }: { value: number; label: string }) {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -14, opacity: 0 }}
             transition={{ duration: 0.35, ease: "easeOut" }}
-            className="font-display text-gold block text-4xl font-semibold leading-none"
+            className="font-display text-gold block px-1.5 py-0.5 text-4xl font-semibold leading-tight"
           >
             {text}
           </motion.span>

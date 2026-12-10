@@ -32,11 +32,13 @@ export function SectionHeading({
   title: string;
 }) {
   return (
-    <Reveal className="mb-10 flex flex-col items-center gap-3 text-center">
+    <Reveal className="mb-10 flex flex-col items-center gap-3 px-2 text-center">
       <span className="text-[11px] uppercase tracking-[0.4em] text-[#d9b36a]">
         {kicker}
       </span>
-      <h2 className="font-script text-gold text-5xl sm:text-6xl">{title}</h2>
+      <h2 className="font-script text-gold px-6 py-2 text-5xl leading-[1.38] sm:text-6xl sm:leading-[1.38]">
+        {title}
+      </h2>
       <div className="hairline-gold w-40" />
     </Reveal>
   );

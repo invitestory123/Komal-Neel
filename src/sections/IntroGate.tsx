@@ -105,7 +105,7 @@ export default function IntroGate({
           <p className="text-[11px] uppercase tracking-[0.5em] text-[#f3e7d3]/70">
             You are cordially invited to
           </p>
-          <h1 className="font-script text-gold text-6xl leading-tight sm:text-7xl">
+          <h1 className="font-script text-gold px-6 py-2 text-[13.5vw] leading-[1.35] sm:text-7xl sm:leading-[1.35]">
             {wedding.bride} & {wedding.groom}
           </h1>
 
