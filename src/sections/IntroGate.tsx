@@ -106,7 +106,7 @@ export default function IntroGate({
             You are cordially invited to
           </p>
           <h1 className="font-script text-gold px-6 py-2 text-[13.5vw] leading-[1.35] sm:text-7xl sm:leading-[1.35]">
-            {wedding.bride} & {wedding.groom}
+            {wedding.groom} &amp; {wedding.bride}
           </h1>
 
           <motion.button

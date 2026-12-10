@@ -95,7 +95,7 @@ export default function Hero() {
           className="flex flex-col items-center"
         >
           <h1 className="font-script text-gold px-6 py-2 text-[18vw] leading-[1.32] sm:text-8xl sm:leading-[1.32]">
-            {wedding.bride}
+            {wedding.groom}
           </h1>
           <div className="my-1 flex items-center gap-4">
             <div className="hairline-gold w-14" />
@@ -103,7 +103,7 @@ export default function Hero() {
             <div className="hairline-gold w-14" />
           </div>
           <h1 className="font-script text-gold px-6 py-2 text-[18vw] leading-[1.32] sm:text-8xl sm:leading-[1.32]">
-            {wedding.groom}
+            {wedding.bride}
           </h1>
         </motion.div>
 

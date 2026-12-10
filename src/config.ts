@@ -10,8 +10,8 @@ export const wedding = {
   brideParents: "",
   groomParents: "",
   familiesLabel: "With love, both families",
-  hashtag: "#KomalWedsNeel",
-  monogram: "K · N",
+  hashtag: "#NeelWedsKomal",
+  monogram: "N · K",
 
   // Wedding muhurat (countdown + calendar target)
   dateISO: "2027-01-29T11:00:00+05:30",
@@ -88,7 +88,7 @@ export const googleCalendarUrl = () => {
     d.toISOString().replace(/[-:]|\.\d{3}/g, "").slice(0, 15) + "Z";
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: `${wedding.bride} weds ${wedding.groom}`,
+    text: `${wedding.groom} weds ${wedding.bride}`,
     dates: `${fmt(start)}/${fmt(end)}`,
     details: `${wedding.venue.name} — ${wedding.venue.address}. ${wedding.hashtag}`,
     location: `${wedding.venue.name}, ${wedding.venue.address}`,
@@ -111,7 +111,7 @@ export const downloadICS = () => {
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
-    `SUMMARY:${wedding.bride} weds ${wedding.groom}`,
+    `SUMMARY:${wedding.groom} weds ${wedding.bride}`,
     `DESCRIPTION:${wedding.venue.name} — ${wedding.venue.address}`,
     `LOCATION:${wedding.venue.name}\\, ${wedding.venue.address}`,
     "END:VEVENT",
@@ -121,7 +121,7 @@ export const downloadICS = () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${wedding.bride}-${wedding.groom}-wedding.ics`;
+  a.download = `${wedding.groom}-${wedding.bride}-wedding.ics`;
   a.click();
   URL.revokeObjectURL(url);
 };
