@@ -30,7 +30,7 @@ export default function Events() {
                 </div>
 
                 <div className="rounded-2xl border border-[#d9a441]/25 bg-white/[0.04] p-5 backdrop-blur-md transition-colors hover:border-[#d9a441]/50 sm:p-6">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <div className="flex flex-col gap-1">
                     <h3 className="font-script text-gold -mx-3 px-3 py-1 text-3xl leading-[1.38]">
                       {e.name}
                     </h3>
