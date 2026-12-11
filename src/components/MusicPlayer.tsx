@@ -15,7 +15,7 @@ type YTPlayerInstance = {
   isMuted?: () => boolean;
   setVolume?: (volume: number) => void;
   getCurrentTime?: () => number;
-  cueVideoById?: (opts: { videoId: string; startSeconds?: number }) => void;
+  getPlayerState?: () => number;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getIframe?: () => HTMLIFrameElement;
   destroy: () => void;
@@ -116,13 +116,28 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
           return;
         }
         const t = p.getCurrentTime?.() ?? 0;
-        // Wait until playback actually advances past startSeconds (so 0s buffer is past),
-        // or fallback after 1.2s (24 ticks) so audio never stays stuck muted.
-        if (t > startSeconds + 0.05 || attempts >= 24) {
+        const state = p.getPlayerState?.();
+        const isPlayingState = state === (window.YT?.PlayerState?.PLAYING ?? 1);
+        // Never unmute while still in the 0s..startSeconds birds intro;
+        // wait until playback is actively PLAYING past startSeconds.
+        if (isPlayingState && t >= startSeconds + 0.25) {
           clearUnmuteTimer();
           p.unMute?.();
           p.setVolume?.(100);
-          setPlaying(!(p.isMuted?.() ?? false));
+          setPlaying(true);
+          window.setTimeout(() => {
+            const currentPlayer = playerRef.current;
+            if (
+              currentPlayer &&
+              currentPlayer.getPlayerState?.() === (window.YT?.PlayerState?.PLAYING ?? 1)
+            ) {
+              setPlaying(!(currentPlayer.isMuted?.() ?? false));
+            }
+          }, 300);
+        } else if (attempts === 40 && t < startSeconds - 0.5) {
+          p.seekTo(startSeconds, true);
+        } else if (attempts >= 160) {
+          clearUnmuteTimer();
         }
       }, 50);
     };
@@ -158,12 +173,6 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
               if (iframe) {
                 iframe.setAttribute("allow", "autoplay; encrypted-media");
               }
-              if (startSeconds > 0 && !pendingStartRef.current) {
-                playerRef.current.cueVideoById?.({
-                  videoId: wedding.music.youtubeId,
-                  startSeconds,
-                });
-              }
               if (pendingStartRef.current) {
                 pendingStartRef.current = false;
                 playFromOffsetCleanly();
@@ -186,10 +195,21 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
                   return;
                 }
                 if (unmuteTimerRef.current !== null) {
-                  if (current > startSeconds + 0.05) {
+                  if (current >= startSeconds + 0.25) {
                     clearUnmuteTimer();
                     playerRef.current?.unMute?.();
                     playerRef.current?.setVolume?.(100);
+                    setPlaying(true);
+                    window.setTimeout(() => {
+                      const currentPlayer = playerRef.current;
+                      if (
+                        currentPlayer &&
+                        currentPlayer.getPlayerState?.() === (window.YT?.PlayerState?.PLAYING ?? 1)
+                      ) {
+                        setPlaying(!(currentPlayer.isMuted?.() ?? false));
+                      }
+                    }, 300);
+                    return;
                   } else {
                     setPlaying(false);
                     return;
