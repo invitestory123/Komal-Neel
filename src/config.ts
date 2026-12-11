@@ -32,7 +32,7 @@ export const wedding = {
 
   verse: {
     hindi: "॥ श्री गणेशाय नमः ॥",
-    text: "Together with their families, request the honour of your presence as two souls become one.",
+    text: "With the divine blessings of the Almighty and the love of our families, we, Neel & Komal, cordially invite you to join our wedding celebrations and shower us with your love, blessings and best wishes as we embark on our beautiful journey together.",
   },
 
   events: [
