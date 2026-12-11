@@ -28,7 +28,7 @@ export const wedding = {
   music: {
     title: "Aaj Sajeya",
     youtubeId: "L76BGQEoJDs",
-    startSeconds: 8,
+    startSeconds: 0,
   },
 
   verse: {

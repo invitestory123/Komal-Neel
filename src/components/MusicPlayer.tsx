@@ -164,12 +164,12 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
 
     return (
       <>
-        {/* Keep 1x1 non-hidden frame so mobile & desktop browsers permit audio playback */}
+        {/* Keep non-hidden 200x200 frame so browsers & YouTube permit audio playback */}
         <div
           aria-hidden
-          className="pointer-events-none fixed bottom-0 right-0 h-px w-px overflow-hidden opacity-[0.001]"
+          className="pointer-events-none fixed bottom-0 right-0 -z-10 h-[200px] w-[200px] overflow-hidden opacity-[0.001]"
         >
-          <div ref={mountRef} />
+          <div ref={mountRef} className="h-full w-full" />
         </div>
 
         {visible && !errored && (
@@ -180,15 +180,15 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-            className="fixed bottom-5 right-5 z-40 flex items-center gap-2.5 rounded-full border border-[#d9a441]/45 bg-[#1d060a]/85 px-4 py-2.5 text-[#f6e2ae] shadow-[0_8px_30px_rgba(0,0,0,0.55)] backdrop-blur-md transition-colors hover:border-[#d9a441]/80 active:scale-95"
+            className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-[#d9a441]/45 bg-[#1d060a]/85 px-3 py-2 text-[#f6e2ae] shadow-[0_8px_30px_rgba(0,0,0,0.55)] backdrop-blur-md transition-colors hover:border-[#d9a441]/80 active:scale-95 sm:bottom-5 sm:right-5 sm:gap-2.5 sm:px-4 sm:py-2.5"
           >
             <span
-              className="flex h-6 w-6 items-center justify-center rounded-full border border-[#d9a441]/50 bg-[#d9a441]/15"
+              className="flex h-5 w-5 items-center justify-center rounded-full border border-[#d9a441]/50 bg-[#d9a441]/15 sm:h-6 sm:w-6"
               style={playing ? { animation: "spin-slow 6s linear infinite" } : undefined}
             >
-              <Music size={12} className="text-[#e8c874]" />
+              <Music size={11} className="text-[#e8c874]" />
             </span>
-            <span className="text-[11px] uppercase tracking-[0.22em]">
+            <span className="text-[10px] uppercase tracking-[0.18em] sm:text-[11px] sm:tracking-[0.22em]">
               {wedding.music.title}
             </span>
             {playing ? (
