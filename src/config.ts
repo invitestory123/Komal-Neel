@@ -26,8 +26,9 @@ export const wedding = {
   },
 
   music: {
-    title: "Gehra Hua",
-    src: "./assets/gehra-hua.mp3",
+    title: "Aaj Sajeya",
+    youtubeId: "L76BGQEoJDs",
+    startSeconds: 8,
   },
 
   verse: {

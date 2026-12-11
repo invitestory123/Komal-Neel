@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Music, Pause, Play } from "lucide-react";
 import { wedding } from "../config";
@@ -7,49 +7,172 @@ export type MusicPlayerHandle = {
   start: () => void;
 };
 
+type YTPlayerInstance = {
+  playVideo: () => void;
+  pauseVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime?: () => number;
+  destroy: () => void;
+};
+
+type YTGlobal = {
+  Player: new (
+    el: HTMLElement | string,
+    opts: {
+      videoId: string;
+      playerVars?: Record<string, string | number>;
+      events?: {
+        onReady?: () => void;
+        onStateChange?: (e: { data: number }) => void;
+        onError?: () => void;
+      };
+    }
+  ) => YTPlayerInstance;
+  PlayerState?: {
+    ENDED: number;
+    PLAYING: number;
+    PAUSED: number;
+  };
+};
+
+declare global {
+  interface Window {
+    YT?: YTGlobal;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+const YT_SCRIPT_ID = "youtube-iframe-api";
+
 const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
   function MusicPlayer({ visible }, ref) {
-    const audioRef = useRef<HTMLAudioElement>(null);
+    const mountRef = useRef<HTMLDivElement>(null);
+    const playerRef = useRef<YTPlayerInstance | null>(null);
+    const readyRef = useRef(false);
+    const pendingStartRef = useRef(false);
+
     const [playing, setPlaying] = useState(false);
-    const [unavailable, setUnavailable] = useState(false);
+    const [errored, setErrored] = useState(false);
+
+    const startSeconds = wedding.music.startSeconds ?? 0;
+
+    useEffect(() => {
+      let cancelled = false;
+
+      const initPlayer = () => {
+        if (cancelled || !mountRef.current || !window.YT?.Player || playerRef.current) {
+          return;
+        }
+        playerRef.current = new window.YT.Player(mountRef.current, {
+          videoId: wedding.music.youtubeId,
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+            start: startSeconds,
+            origin: window.location.origin,
+          },
+          events: {
+            onReady: () => {
+              if (cancelled) return;
+              readyRef.current = true;
+              if (pendingStartRef.current && playerRef.current) {
+                pendingStartRef.current = false;
+                playerRef.current.seekTo(startSeconds, true);
+                playerRef.current.playVideo();
+              }
+            },
+            onStateChange: (event) => {
+              if (cancelled) return;
+              const states = window.YT?.PlayerState;
+              const PLAYING = states?.PLAYING ?? 1;
+              const PAUSED = states?.PAUSED ?? 2;
+              const ENDED = states?.ENDED ?? 0;
+
+              if (event.data === PLAYING) {
+                setPlaying(true);
+              } else if (event.data === PAUSED) {
+                setPlaying(false);
+              } else if (event.data === ENDED && playerRef.current) {
+                // Loop back to the configured 08s start offset
+                playerRef.current.seekTo(startSeconds, true);
+                playerRef.current.playVideo();
+              }
+            },
+            onError: () => {
+              if (cancelled) return;
+              setErrored(true);
+              setPlaying(false);
+            },
+          },
+        });
+      };
+
+      if (window.YT?.Player) {
+        initPlayer();
+      } else {
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          prevReady?.();
+          initPlayer();
+        };
+        if (!document.getElementById(YT_SCRIPT_ID)) {
+          const script = document.createElement("script");
+          script.id = YT_SCRIPT_ID;
+          script.src = "https://www.youtube.com/iframe_api";
+          script.async = true;
+          script.onerror = () => {
+            if (!cancelled) setErrored(true);
+          };
+          document.head.appendChild(script);
+        }
+      }
+
+      return () => {
+        cancelled = true;
+        readyRef.current = false;
+        playerRef.current?.destroy();
+        playerRef.current = null;
+      };
+    }, [startSeconds]);
 
     useImperativeHandle(ref, () => ({
       start() {
-        const el = audioRef.current;
-        if (!el || unavailable) return;
-        el.play()
-          .then(() => setPlaying(true))
-          .catch(() => setPlaying(false));
+        if (errored) return;
+        if (readyRef.current && playerRef.current) {
+          playerRef.current.seekTo(startSeconds, true);
+          playerRef.current.playVideo();
+        } else {
+          pendingStartRef.current = true;
+        }
       },
     }));
 
     const toggle = () => {
-      const el = audioRef.current;
-      if (!el || unavailable) return;
+      if (errored || !readyRef.current || !playerRef.current) return;
       if (playing) {
-        el.pause();
-        setPlaying(false);
+        playerRef.current.pauseVideo();
       } else {
-        el.play()
-          .then(() => setPlaying(true))
-          .catch(() => setPlaying(false));
+        playerRef.current.playVideo();
       }
     };
 
     return (
       <>
-        <audio
-          ref={audioRef}
-          src={wedding.music.src}
-          loop
-          preload="auto"
-          onError={() => {
-            setUnavailable(true);
-            setPlaying(false);
-          }}
-        />
+        {/* Keep 1x1 non-hidden frame so mobile & desktop browsers permit audio playback */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed bottom-0 right-0 h-px w-px overflow-hidden opacity-[0.001]"
+        >
+          <div ref={mountRef} />
+        </div>
 
-        {visible && !unavailable && (
+        {visible && !errored && (
           <motion.button
             type="button"
             onClick={toggle}
