@@ -7,7 +7,7 @@ export const wedding = {
   groom: "Neel",
   brideFull: "Komal",
   groomFull: "Neel",
-  brideParents: "Daughter of Smt. Kiran devi Kanhaiya Lal Shah",
+  brideParents: "Daughter of Smt. Kiran devi & Kanhaiya Lal Shah",
   groomParents: "Son of Smt. Leenaben & Gordhanbhai Patel",
   familiesLabel: "With love, the Patel & Shah families",
   hashtag: "#NeelWedsKomal",
