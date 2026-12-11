@@ -10,10 +10,12 @@ export type MusicPlayerHandle = {
 type YTPlayerInstance = {
   playVideo: () => void;
   pauseVideo: () => void;
+  mute?: () => void;
   unMute?: () => void;
   isMuted?: () => boolean;
   setVolume?: (volume: number) => void;
   getCurrentTime?: () => number;
+  cueVideoById?: (opts: { videoId: string; startSeconds?: number }) => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getIframe?: () => HTMLIFrameElement;
   destroy: () => void;
@@ -56,6 +58,7 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
     const readyRef = useRef(false);
     const pendingStartRef = useRef(false);
     const startedOnceRef = useRef(false);
+    const unmuteTimerRef = useRef<number | null>(null);
 
     const [playing, setPlaying] = useState(false);
     const [errored, setErrored] = useState(false);
@@ -69,6 +72,61 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
     const localSrc = musicConfig.src;
     const startSeconds = musicConfig.startSeconds ?? 0;
 
+    const clearUnmuteTimer = () => {
+      if (unmuteTimerRef.current !== null) {
+        window.clearInterval(unmuteTimerRef.current);
+        unmuteTimerRef.current = null;
+      }
+    };
+
+    // Keep audio muted/zeroed until YouTube actually finishes seeking past startSeconds,
+    // so the 0s-8s birds intro is never heard before the seek completes.
+    const playFromOffsetCleanly = () => {
+      const player = playerRef.current;
+      if (!player) return;
+
+      if (startSeconds <= 0) {
+        player.unMute?.();
+        player.setVolume?.(100);
+        player.playVideo();
+        return;
+      }
+
+      const current = player.getCurrentTime?.() ?? 0;
+      if (startedOnceRef.current && current >= startSeconds - 0.4) {
+        player.unMute?.();
+        player.setVolume?.(100);
+        player.playVideo();
+        return;
+      }
+
+      startedOnceRef.current = true;
+      player.mute?.();
+      player.setVolume?.(0);
+      player.seekTo(startSeconds, true);
+      player.playVideo();
+
+      clearUnmuteTimer();
+      let attempts = 0;
+      unmuteTimerRef.current = window.setInterval(() => {
+        attempts += 1;
+        const p = playerRef.current;
+        if (!p) {
+          clearUnmuteTimer();
+          return;
+        }
+        const t = p.getCurrentTime?.() ?? 0;
+        // Wait until playback actually advances past startSeconds (so 0s buffer is past),
+        // or fallback after 1.2s (24 ticks) so audio never stays stuck muted.
+        if (t > startSeconds + 0.05 || attempts >= 24) {
+          clearUnmuteTimer();
+          p.unMute?.();
+          p.setVolume?.(100);
+          setPlaying(!(p.isMuted?.() ?? false));
+        }
+      }, 50);
+    };
+
     useEffect(() => {
       if (localSrc) return;
       let cancelled = false;
@@ -81,6 +139,7 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
           videoId: wedding.music.youtubeId,
           playerVars: {
             autoplay: 0,
+            mute: startSeconds > 0 ? 1 : 0,
             controls: 0,
             disablekb: 1,
             fs: 0,
@@ -99,15 +158,15 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
               if (iframe) {
                 iframe.setAttribute("allow", "autoplay; encrypted-media");
               }
+              if (startSeconds > 0 && !pendingStartRef.current) {
+                playerRef.current.cueVideoById?.({
+                  videoId: wedding.music.youtubeId,
+                  startSeconds,
+                });
+              }
               if (pendingStartRef.current) {
                 pendingStartRef.current = false;
-                playerRef.current.unMute?.();
-                playerRef.current.setVolume?.(100);
-                if (startSeconds > 0) {
-                  playerRef.current.seekTo(startSeconds, true);
-                }
-                startedOnceRef.current = true;
-                playerRef.current.playVideo();
+                playFromOffsetCleanly();
               }
             },
             onStateChange: (event) => {
@@ -118,11 +177,23 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
               const ENDED = states?.ENDED ?? 0;
 
               if (event.data === PLAYING) {
-                if (
-                  startSeconds > 0 &&
-                  (playerRef.current?.getCurrentTime?.() ?? startSeconds) < startSeconds - 0.5
-                ) {
+                const current = playerRef.current?.getCurrentTime?.() ?? startSeconds;
+                if (startSeconds > 0 && current < startSeconds - 0.5) {
+                  playerRef.current?.mute?.();
+                  playerRef.current?.setVolume?.(0);
                   playerRef.current?.seekTo(startSeconds, true);
+                  setPlaying(false);
+                  return;
+                }
+                if (unmuteTimerRef.current !== null) {
+                  if (current > startSeconds + 0.05) {
+                    clearUnmuteTimer();
+                    playerRef.current?.unMute?.();
+                    playerRef.current?.setVolume?.(100);
+                  } else {
+                    setPlaying(false);
+                    return;
+                  }
                 }
                 const muted = playerRef.current?.isMuted?.() ?? false;
                 setPlaying(!muted);
@@ -164,6 +235,7 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
 
       return () => {
         cancelled = true;
+        clearUnmuteTimer();
         readyRef.current = false;
         playerRef.current?.destroy();
         playerRef.current = null;
@@ -186,13 +258,7 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
 
         if (errored) return;
         if (readyRef.current && playerRef.current) {
-          playerRef.current.unMute?.();
-          playerRef.current.setVolume?.(100);
-          if (!startedOnceRef.current && startSeconds > 0) {
-            playerRef.current.seekTo(startSeconds, true);
-          }
-          startedOnceRef.current = true;
-          playerRef.current.playVideo();
+          playFromOffsetCleanly();
         } else {
           pendingStartRef.current = true;
         }
@@ -216,17 +282,10 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
 
       if (errored || !readyRef.current || !playerRef.current) return;
       if (playing) {
+        clearUnmuteTimer();
         playerRef.current.pauseVideo();
       } else {
-        playerRef.current.unMute?.();
-        playerRef.current.setVolume?.(100);
-        if (
-          startSeconds > 0 &&
-          (playerRef.current.getCurrentTime?.() ?? 0) < startSeconds - 0.5
-        ) {
-          playerRef.current.seekTo(startSeconds, true);
-        }
-        playerRef.current.playVideo();
+        playFromOffsetCleanly();
       }
     };
 
