@@ -7,7 +7,7 @@ export const wedding = {
   groom: "Neel",
   brideFull: "Komal",
   groomFull: "Neel",
-  brideParents: "Daughter of Smt. Kiranben & Kanhaiya lal Shah",
+  brideParents: "Daughter of Smt. Kiran Devi",
   groomParents: "Son of Smt. Leenaben & Gordhanbhai Patel",
   familiesLabel: "With love, the Patel & Shah families",
   hashtag: "#NeelWedsKomal",
@@ -28,7 +28,7 @@ export const wedding = {
   music: {
     title: "Aaj Sajeya",
     youtubeId: "L76BGQEoJDs",
-    startSeconds: 0,
+    startSeconds: 8,
   },
 
   verse: {
@@ -42,7 +42,7 @@ export const wedding = {
       icon: "sparkles",
       date: "Thursday, 28th Jan 2027",
       time: "10:00 AM",
-      venue: "At Home",
+      venue: "At our Resident, Rampur",
       note: "Let's invoke the blessings of Shree Ganesh to begin our wedding celebrations.",
     },
     {
@@ -50,7 +50,7 @@ export const wedding = {
       icon: "flower",
       date: "Thursday, 28th Jan 2027",
       time: "10:30 AM Onwards · Lunch at 11:00 AM",
-      venue: "At Home",
+      venue: "At our Resident, Rampur",
       note: "A divine beginning beneath the mandap.",
     },
     {
@@ -58,7 +58,7 @@ export const wedding = {
       icon: "sun",
       date: "Thursday, 28th Jan 2027",
       time: "Haldi followed by Dinner at 6:00 PM",
-      venue: "At Home",
+      venue: "At our Resident, Rampur",
       note: "A splash of haldi, a shower of blessings.",
     },
     {

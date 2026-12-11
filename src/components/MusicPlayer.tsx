@@ -13,6 +13,7 @@ type YTPlayerInstance = {
   unMute?: () => void;
   isMuted?: () => boolean;
   setVolume?: (volume: number) => void;
+  getCurrentTime?: () => number;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getIframe?: () => HTMLIFrameElement;
   destroy: () => void;
@@ -117,6 +118,12 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
               const ENDED = states?.ENDED ?? 0;
 
               if (event.data === PLAYING) {
+                if (
+                  startSeconds > 0 &&
+                  (playerRef.current?.getCurrentTime?.() ?? startSeconds) < startSeconds - 0.5
+                ) {
+                  playerRef.current?.seekTo(startSeconds, true);
+                }
                 const muted = playerRef.current?.isMuted?.() ?? false;
                 setPlaying(!muted);
               } else if (event.data === PAUSED) {
@@ -213,6 +220,12 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
       } else {
         playerRef.current.unMute?.();
         playerRef.current.setVolume?.(100);
+        if (
+          startSeconds > 0 &&
+          (playerRef.current.getCurrentTime?.() ?? 0) < startSeconds - 0.5
+        ) {
+          playerRef.current.seekTo(startSeconds, true);
+        }
         playerRef.current.playVideo();
       }
     };
