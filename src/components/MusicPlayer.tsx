@@ -10,8 +10,11 @@ export type MusicPlayerHandle = {
 type YTPlayerInstance = {
   playVideo: () => void;
   pauseVideo: () => void;
+  unMute?: () => void;
+  isMuted?: () => boolean;
+  setVolume?: (volume: number) => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
-  getCurrentTime?: () => number;
+  getIframe?: () => HTMLIFrameElement;
   destroy: () => void;
 };
 
@@ -46,17 +49,27 @@ const YT_SCRIPT_ID = "youtube-iframe-api";
 
 const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
   function MusicPlayer({ visible }, ref) {
+    const audioRef = useRef<HTMLAudioElement>(null);
     const mountRef = useRef<HTMLDivElement>(null);
     const playerRef = useRef<YTPlayerInstance | null>(null);
     const readyRef = useRef(false);
     const pendingStartRef = useRef(false);
+    const startedOnceRef = useRef(false);
 
     const [playing, setPlaying] = useState(false);
     const [errored, setErrored] = useState(false);
 
-    const startSeconds = wedding.music.startSeconds ?? 0;
+    const musicConfig: {
+      title: string;
+      youtubeId: string;
+      startSeconds: number;
+      src?: string;
+    } = wedding.music;
+    const localSrc = musicConfig.src;
+    const startSeconds = musicConfig.startSeconds ?? 0;
 
     useEffect(() => {
+      if (localSrc) return;
       let cancelled = false;
 
       const initPlayer = () => {
@@ -79,11 +92,20 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
           },
           events: {
             onReady: () => {
-              if (cancelled) return;
+              if (cancelled || !playerRef.current) return;
               readyRef.current = true;
-              if (pendingStartRef.current && playerRef.current) {
+              const iframe = playerRef.current.getIframe?.();
+              if (iframe) {
+                iframe.setAttribute("allow", "autoplay; encrypted-media");
+              }
+              if (pendingStartRef.current) {
                 pendingStartRef.current = false;
-                playerRef.current.seekTo(startSeconds, true);
+                playerRef.current.unMute?.();
+                playerRef.current.setVolume?.(100);
+                if (startSeconds > 0) {
+                  playerRef.current.seekTo(startSeconds, true);
+                }
+                startedOnceRef.current = true;
                 playerRef.current.playVideo();
               }
             },
@@ -95,11 +117,11 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
               const ENDED = states?.ENDED ?? 0;
 
               if (event.data === PLAYING) {
-                setPlaying(true);
+                const muted = playerRef.current?.isMuted?.() ?? false;
+                setPlaying(!muted);
               } else if (event.data === PAUSED) {
                 setPlaying(false);
               } else if (event.data === ENDED && playerRef.current) {
-                // Loop back to the configured 08s start offset
                 playerRef.current.seekTo(startSeconds, true);
                 playerRef.current.playVideo();
               }
@@ -139,13 +161,30 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
         playerRef.current?.destroy();
         playerRef.current = null;
       };
-    }, [startSeconds]);
+    }, [localSrc, startSeconds]);
 
     useImperativeHandle(ref, () => ({
       start() {
+        if (localSrc) {
+          const el = audioRef.current;
+          if (!el) return;
+          if (startSeconds > 0 && el.currentTime < startSeconds) {
+            el.currentTime = startSeconds;
+          }
+          el.play()
+            .then(() => setPlaying(true))
+            .catch(() => setPlaying(false));
+          return;
+        }
+
         if (errored) return;
         if (readyRef.current && playerRef.current) {
-          playerRef.current.seekTo(startSeconds, true);
+          playerRef.current.unMute?.();
+          playerRef.current.setVolume?.(100);
+          if (!startedOnceRef.current && startSeconds > 0) {
+            playerRef.current.seekTo(startSeconds, true);
+          }
+          startedOnceRef.current = true;
           playerRef.current.playVideo();
         } else {
           pendingStartRef.current = true;
@@ -154,23 +193,52 @@ const MusicPlayer = forwardRef<MusicPlayerHandle, { visible: boolean }>(
     }));
 
     const toggle = () => {
+      if (localSrc) {
+        const el = audioRef.current;
+        if (!el) return;
+        if (playing) {
+          el.pause();
+          setPlaying(false);
+        } else {
+          el.play()
+            .then(() => setPlaying(true))
+            .catch(() => setPlaying(false));
+        }
+        return;
+      }
+
       if (errored || !readyRef.current || !playerRef.current) return;
       if (playing) {
         playerRef.current.pauseVideo();
       } else {
+        playerRef.current.unMute?.();
+        playerRef.current.setVolume?.(100);
         playerRef.current.playVideo();
       }
     };
 
     return (
       <>
-        {/* Keep non-hidden 200x200 frame so browsers & YouTube permit audio playback */}
-        <div
-          aria-hidden
-          className="pointer-events-none fixed bottom-0 right-0 -z-10 h-[200px] w-[200px] overflow-hidden opacity-[0.001]"
-        >
-          <div ref={mountRef} className="h-full w-full" />
-        </div>
+        {localSrc ? (
+          <audio
+            ref={audioRef}
+            src={localSrc}
+            loop
+            preload="auto"
+            onError={() => {
+              setErrored(true);
+              setPlaying(false);
+            }}
+          />
+        ) : (
+          /* Keep non-occluded 200x200 frame inside viewport so browsers permit audio playback */
+          <div
+            aria-hidden
+            className="pointer-events-none fixed bottom-0 right-0 z-0 h-[200px] w-[200px] overflow-hidden opacity-[0.01]"
+          >
+            <div ref={mountRef} className="h-full w-full" />
+          </div>
+        )}
 
         {visible && !errored && (
           <motion.button

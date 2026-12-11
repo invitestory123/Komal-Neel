@@ -58,7 +58,7 @@ export default function Home() {
       </motion.div>
 
       {stage === "open" && <Petals count={14} />}
-      <MusicPlayer ref={musicRef} visible={stage === "open"} />
+      <MusicPlayer ref={musicRef} visible={stage !== "closed"} />
 
       <AnimatePresence>
         {stage !== "open" && (
